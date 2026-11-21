@@ -415,3 +415,77 @@ navLinks.forEach((link) => {
         menuToggle.setAttribute("aria-expanded", "false");
     });
 });
+
+// --- [재사용 UI 컴포넌트 1: 아코디언] ---
+function setAccordionState(trigger, isOpen) {
+    const panelId = trigger.getAttribute("aria-controls");
+    const panel = panelId ? document.getElementById(panelId) : null;
+    const icon = trigger.querySelector(".accordion-icon");
+
+    trigger.setAttribute("aria-expanded", String(isOpen));
+    if (icon) {
+        icon.textContent = isOpen ? "−" : "+";
+    }
+    if (panel) {
+        panel.hidden = !isOpen;
+    }
+}
+
+document.querySelectorAll("[data-accordion]").forEach((accordion) => {
+    const triggers = accordion.querySelectorAll(".accordion-trigger");
+
+    triggers.forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+            const currentlyOpen = trigger.getAttribute("aria-expanded") === "true";
+            setAccordionState(trigger, !currentlyOpen);
+        });
+    });
+});
+
+// --- [재사용 UI 컴포넌트 2: 공용 모달] ---
+const reusableDialog = document.querySelector("#reusable-info-dialog");
+const reusableDialogTitle = document.querySelector("#reusable-dialog-title");
+const reusableDialogDesc = document.querySelector("#reusable-dialog-desc");
+const reusableDialogClose = document.querySelector("#reusable-dialog-close");
+let lastModalTrigger = null;
+
+function openReusableModal({ title, body, opener }) {
+    if (!reusableDialog || typeof reusableDialog.showModal !== "function") return;
+
+    lastModalTrigger = opener || null;
+    if (reusableDialogTitle) reusableDialogTitle.textContent = title || "안내";
+    if (reusableDialogDesc) reusableDialogDesc.textContent = body || "";
+
+    reusableDialog.showModal();
+    if (reusableDialogClose) reusableDialogClose.focus();
+}
+
+function closeReusableModal() {
+    if (!reusableDialog || !reusableDialog.open) return;
+    reusableDialog.close();
+    if (lastModalTrigger) {
+        lastModalTrigger.focus();
+        lastModalTrigger = null;
+    }
+}
+
+document.querySelectorAll(".js-open-modal").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        openReusableModal({
+            title: btn.dataset.modalTitle,
+            body: btn.dataset.modalBody,
+            opener: btn
+        });
+    });
+});
+
+if (reusableDialogClose) {
+    reusableDialogClose.addEventListener("click", closeReusableModal);
+}
+
+if (reusableDialog) {
+    reusableDialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeReusableModal();
+    });
+}

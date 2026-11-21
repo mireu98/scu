@@ -248,6 +248,87 @@
       </form>
       <p id="subscribe-message" aria-live="polite">알림을 받을 이메일을 입력한 뒤 구독 버튼을 눌러주세요.</p>
     </section>
+
+    <!-- [추가 컴포넌트 1] 재사용 가능한 아코디언 (FAQ / 서비스 안내) -->
+    <section id="faq-section" class="ui-section">
+      <h2>자주 묻는 질문</h2>
+      <p>신작 게임 확인, 위시리스트, 입점 신청과 관련된 안내입니다.</p>
+
+      <div class="accordion" data-accordion>
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button type="button" class="accordion-trigger" aria-expanded="false" aria-controls="faq-panel-1" id="faq-btn-1">
+              <span>검색 결과에서 찜한 게임은 어디서 확인하나요?</span>
+              <span class="accordion-icon" aria-hidden="true">+</span>
+            </button>
+          </h3>
+          <div id="faq-panel-1" class="accordion-panel" role="region" aria-labelledby="faq-btn-1" hidden>
+            <p>4단계 검색 완료 화면에서 위시리스트 찜하기 버튼을 누르면 현재 세션에서 찜 상태가 토글됩니다.</p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button type="button" class="accordion-trigger" aria-expanded="false" aria-controls="faq-panel-2" id="faq-btn-2">
+              <span>신작 게임 입점 신청 시 필수 입력 항목은 무엇인가요?</span>
+              <span class="accordion-icon" aria-hidden="true">+</span>
+            </button>
+          </h3>
+          <div id="faq-panel-2" class="accordion-panel" role="region" aria-labelledby="faq-btn-2" hidden>
+            <p>게임 이름(2자 이상), 개발사/팀명, 지원 플랫폼(최소 1개)이 필수이며, 유료 게임 선택 시 가격 입력란이 활성화됩니다.</p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button type="button" class="accordion-trigger" aria-expanded="false" aria-controls="faq-panel-3" id="faq-btn-3">
+              <span>키보드만으로도 모든 기능을 사용할 수 있나요?</span>
+              <span class="accordion-icon" aria-hidden="true">+</span>
+            </button>
+          </h3>
+          <div id="faq-panel-3" class="accordion-panel" role="region" aria-labelledby="faq-btn-3" hidden>
+            <p>Tab, Shift+Tab으로 이동하고 Enter 또는 Space로 버튼과 아코디언, 모달을 조작할 수 있습니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- [추가 컴포넌트 2] 재사용 가능한 공용 안내 모달 트리거 및 다이얼로그 -->
+    <section id="info-modal-section" class="ui-section">
+      <h2>상세 안내 빠른 보기</h2>
+      <p>필요한 안내 항목을 선택하면 공용 모달 창에서 내용을 확인할 수 있습니다.</p>
+
+      <div class="modal-triggers">
+        <button
+          type="button"
+          class="js-open-modal"
+          data-modal-id="reusable-info-dialog"
+          data-modal-title="신작 출시 일정 안내"
+          data-modal-body="매주 화요일과 금요일에 PC, 모바일, 콘솔 신작 및 출시 예정 타이틀 정보가 업데이트됩니다."
+        >
+          출시 일정 안내 열기
+        </button>
+
+        <button
+          type="button"
+          class="js-open-modal"
+          data-modal-id="reusable-info-dialog"
+          data-modal-title="입점 심사 기준 안내"
+          data-modal-body="게임 제목과 개발사 정보, 지원 플랫폼을 정확히 입력해야 하며 부적절한 문구가 포함된 경우 접수가 반려됩니다."
+        >
+          입점 기준 안내 열기
+        </button>
+      </div>
+    </section>
+
+    <dialog id="reusable-info-dialog" class="reusable-dialog" aria-labelledby="reusable-dialog-title" aria-describedby="reusable-dialog-desc">
+      <h2 id="reusable-dialog-title">안내</h2>
+      <p id="reusable-dialog-desc"></p>
+      <div class="dialog-actions">
+        <button type="button" id="reusable-dialog-close">닫기</button>
+      </div>
+    </dialog>
+
   </main>
 
   <footer>
