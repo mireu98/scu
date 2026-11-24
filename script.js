@@ -3,6 +3,11 @@ let isSubscribed = false;
 let submitCount = 0;
 let subscriberEmail = "";
 
+const STORAGE_KEYS = {
+    searchFlow: "gamehub_search_flow_draft_v1",
+    gameReg: "gamehub_game_reg_draft_v1"
+};
+
 function makeSubscribeMessage(email, subscribe) {
     if (subscribe) {
         return email + "로 신청이 완료되었습니다.";
@@ -46,7 +51,6 @@ const startButton = document.querySelector("#startButton");
 function handleThemeClick() {
     const isDark = document.body.classList.toggle("dark");
     themeButton.textContent = isDark ? "라이트 모드 켜기" : "다크 모드 켜기";
-    // [웹 접근성] 다크모드 토글 상태에 따른 aria-pressed 속성 제어
     themeButton.setAttribute("aria-pressed", isDark ? "true" : "false");
 }
 
@@ -124,7 +128,6 @@ const restartButton = document.querySelector("#restart-button");
 const summaryTitle = document.querySelector("#summary-title");
 const summaryType = document.querySelector("#summary-type");
 
-// 4단계용
 const resultGameTitle = document.querySelector("#result-game-title");
 const resultGameDesc = document.querySelector("#result-game-desc");
 const wishlistBtn = document.querySelector("#wishlist-btn");
@@ -134,13 +137,88 @@ const formData = {
     type: ""
 };
 
-// [장르별 가상 게임]
 const mockGameData = {
     action: { title: "네온 대쉬", desc: "화려한 콤보 액션과 손에 땀을 쥐는 보스 전투가 특징인 게임입니다." },
     adventure: { title: "던전 이스케이프", desc: "넓은 던전를 탐험하며 비밀을 파헤치는 어드벤처 게임입니다." },
     rpg: { title: "더 라스트 워리어", desc: "캐릭터를 육성하며 플레이를 즐기는 정통 RPG입니다." },
     strategy: { title: "그로우 히어로 어드밴쳐", desc: "자원을 관리하고 부대를 배치해 적의 진영을 함락시키는 전략 게임입니다." }
 };
+
+let isWishlisted = false;
+
+function getCurrentSearchStepIndex() {
+    const idx = Array.from(flowSteps).findIndex((step) => !step.hidden);
+    return idx >= 0 ? idx : 0;
+}
+
+function saveSearchFlowDraft(stepIndex = getCurrentSearchStepIndex()) {
+    if (!searchFlow || searchFlow.hidden) return;
+
+    const checkedRadio = document.querySelector('input[name="game-type"]:checked');
+    const draft = {
+        isOpen: true,
+        stepIndex,
+        title: titleInput ? titleInput.value : "",
+        type: checkedRadio ? checkedRadio.value : "rpg",
+        summaryTitle: summaryTitle ? summaryTitle.textContent : "",
+        summaryType: summaryType ? summaryType.textContent : "",
+        resultTitle: resultGameTitle ? resultGameTitle.textContent : "",
+        resultDesc: resultGameDesc ? resultGameDesc.textContent : "",
+        isWishlisted: Boolean(isWishlisted)
+    };
+    sessionStorage.setItem(STORAGE_KEYS.searchFlow, JSON.stringify(draft));
+}
+
+function clearSearchFlowDraft() {
+    sessionStorage.removeItem(STORAGE_KEYS.searchFlow);
+}
+
+function restoreSearchFlowDraft() {
+    const raw = sessionStorage.getItem(STORAGE_KEYS.searchFlow);
+    if (!raw) return;
+
+    try {
+        const draft = JSON.parse(raw);
+        if (!draft || !draft.isOpen) return;
+
+        searchFlow.hidden = false;
+        if (titleInput && typeof draft.title === "string") {
+            titleInput.value = draft.title;
+            formData.title = draft.title.trim();
+        }
+
+        if (draft.type) {
+            formData.type = draft.type;
+            const targetRadio = document.querySelector(`input[name="game-type"][value="${draft.type}"]`);
+            if (targetRadio) targetRadio.checked = true;
+        }
+
+        if (summaryTitle) summaryTitle.textContent = draft.summaryTitle || "";
+        if (summaryType) summaryType.textContent = draft.summaryType || "";
+
+        if (resultGameTitle) resultGameTitle.textContent = draft.resultTitle || "";
+        if (resultGameDesc) resultGameDesc.textContent = draft.resultDesc || "";
+
+        isWishlisted = Boolean(draft.isWishlisted);
+        if (wishlistBtn) {
+            wishlistBtn.setAttribute("aria-pressed", String(isWishlisted));
+            if (isWishlisted) {
+                wishlistBtn.textContent = "💖 위시리스트 찜 완료!";
+                wishlistBtn.style.backgroundColor = "#245c3a";
+            } else {
+                wishlistBtn.textContent = "❤️ 위시리스트 찜하기";
+                wishlistBtn.style.backgroundColor = "#635bff";
+            }
+        }
+
+        const safeStep = Number.isInteger(draft.stepIndex)
+            ? Math.max(0, Math.min(draft.stepIndex, flowSteps.length - 1))
+            : 0;
+        showStep(safeStep);
+    } catch (e) {
+        clearSearchFlowDraft();
+    }
+}
 
 function showStep(index) {
     flowSteps.forEach((step, i) => {
@@ -149,6 +227,7 @@ function showStep(index) {
     progressItems.forEach((item, i) => {
         item.classList.toggle("is-active", i === index);
     });
+    saveSearchFlowDraft(index);
 }
 
 const searchDialog = document.querySelector("#search-dialog");
@@ -158,6 +237,7 @@ const searchConfirm = document.querySelector("#search-confirm");
 function revokeSearchAgreement() {
     agreeCheck.checked = false;
     searchFlow.hidden = true;
+    clearSearchFlowDraft();
     handleAgreeChange();
     agreeCheck.focus();
 }
@@ -180,6 +260,17 @@ searchConfirm.addEventListener("click", () => {
     showStep(0);
     searchFlow.scrollIntoView({ behavior: "smooth" });
     titleInput.focus();
+});
+
+titleInput.addEventListener("input", () => {
+    saveSearchFlowDraft();
+});
+
+document.querySelectorAll('input[name="game-type"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+        formData.type = radio.value;
+        saveSearchFlowDraft(1);
+    });
 });
 
 function validateTitle() {
@@ -232,12 +323,12 @@ finishButton.addEventListener("click", () => {
     wishlistBtn.textContent = "❤️ 위시리스트 찜하기";
     wishlistBtn.style.backgroundColor = "#635bff";
     wishlistBtn.setAttribute("aria-pressed", "false");
+    isWishlisted = false;
 
     showStep(3);
+    clearSearchFlowDraft();
 });
 
-// 4단계 토글 (웹 접근성 aria-pressed 반영)
-let isWishlisted = false;
 wishlistBtn.addEventListener("click", () => {
     isWishlisted = !isWishlisted;
     if (isWishlisted) {
@@ -265,6 +356,7 @@ restartButton.addEventListener("click", () => {
 
     summaryTitle.textContent = "";
     summaryType.textContent = "";
+    clearSearchFlowDraft();
     showStep(0);
     searchFlow.hidden = true;
 });
@@ -284,20 +376,92 @@ const regDeveloperInput = document.querySelector("#reg-developer");
 const regDeveloperError = document.querySelector("#reg-developer-error");
 const regPlatformError = document.querySelector("#reg-platform-error");
 
-// 1. 조건부 입력 구현 (유료 게임 체크 시 가격 입력창 표시 및 활성화, 해제 시 비활성화 및 숨김)
+function saveGameRegDraft() {
+    if (!regForm) return;
+    const selectedPlatforms = Array.from(document.querySelectorAll('input[name="platform"]:checked')).map((el) => el.value);
+    const isPaid = Boolean(isPaidCheckbox && isPaidCheckbox.checked);
+
+    const draft = {
+        gameTitle: regTitleInput ? regTitleInput.value : "",
+        developer: regDeveloperInput ? regDeveloperInput.value : "",
+        platforms: selectedPlatforms,
+        isPaid,
+        price: isPaid && regPriceInput ? regPriceInput.value : ""
+    };
+    sessionStorage.setItem(STORAGE_KEYS.gameReg, JSON.stringify(draft));
+}
+
+function clearGameRegDraft() {
+    sessionStorage.removeItem(STORAGE_KEYS.gameReg);
+}
+
+function restoreGameRegDraft() {
+    if (!regForm) return;
+    const raw = sessionStorage.getItem(STORAGE_KEYS.gameReg);
+    if (!raw) return;
+
+    try {
+        const draft = JSON.parse(raw);
+        if (!draft) return;
+
+        if (regTitleInput && typeof draft.gameTitle === "string") {
+            regTitleInput.value = draft.gameTitle;
+        }
+        if (regDeveloperInput && typeof draft.developer === "string") {
+            regDeveloperInput.value = draft.developer;
+        }
+
+        const platformSet = new Set(Array.isArray(draft.platforms) ? draft.platforms : []);
+        document.querySelectorAll('input[name="platform"]').forEach((cb) => {
+            cb.checked = platformSet.has(cb.value);
+        });
+
+        if (isPaidCheckbox) {
+            isPaidCheckbox.checked = Boolean(draft.isPaid);
+            if (draft.isPaid) {
+                if (priceContainer) priceContainer.hidden = false;
+                if (regPriceInput) {
+                    regPriceInput.disabled = false;
+                    regPriceInput.value = draft.price || "";
+                }
+            } else {
+                if (priceContainer) priceContainer.hidden = true;
+                if (regPriceInput) {
+                    regPriceInput.disabled = true;
+                    regPriceInput.value = "";
+                }
+            }
+        }
+
+        const hasDraft = Boolean(
+            (draft.gameTitle && draft.gameTitle.trim()) ||
+            (draft.developer && draft.developer.trim()) ||
+            platformSet.size > 0 ||
+            draft.isPaid
+        );
+
+        if (hasDraft && regFeedbackMessage) {
+            regFeedbackMessage.textContent = "새로고침 전 작성 중이던 입점 신청 내용이 복구되었습니다.";
+            regFeedbackMessage.className = "success";
+        }
+    } catch (e) {
+        clearGameRegDraft();
+    }
+}
+
 isPaidCheckbox.addEventListener("change", () => {
     if (isPaidCheckbox.checked) {
         priceContainer.hidden = false;
-        regPriceInput.disabled = false; // 입력 가능 상태로 변경
+        regPriceInput.disabled = false;
         regPriceInput.focus();
     } else {
         priceContainer.hidden = true;
-        regPriceInput.disabled = true;  // 비활성화 처리
-        regPriceInput.value = "";       // 값 초기화
+        regPriceInput.disabled = true;
+        regPriceInput.value = "";
     }
+    saveGameRegDraft();
 });
 
-// 2. 실시간 입력 검증 (글자 수 조건)
 regTitleInput.addEventListener("input", () => {
     const val = regTitleInput.value.trim();
     if (val.length > 0 && val.length < 2) {
@@ -307,11 +471,17 @@ regTitleInput.addEventListener("input", () => {
         regTitleError.textContent = "";
         regTitleInput.classList.remove("has-error");
     }
+    saveGameRegDraft();
 });
 
-// 3. 폼 제출(submit) 이벤트 및 중복 제출 방지 처리
+regDeveloperInput.addEventListener("input", saveGameRegDraft);
+regPriceInput.addEventListener("input", saveGameRegDraft);
+document.querySelectorAll('input[name="platform"]').forEach((cb) => {
+    cb.addEventListener("change", saveGameRegDraft);
+});
+
 regForm.addEventListener("submit", (event) => {
-    event.preventDefault(); // 기본 새로고침 제출 방지
+    event.preventDefault();
 
     const titleVal = regTitleInput.value.trim();
     const developerVal = regDeveloperInput.value.trim();
@@ -350,11 +520,10 @@ regForm.addEventListener("submit", (event) => {
         return;
     }
 
-    // 제출 중 상태 처리 (중복 제출 방지)
     regSubmitBtn.disabled = true;
     regSubmitBtn.textContent = "등록 심사 중...";
     regFeedbackMessage.textContent = "서버에 입점 신청 정보를 전송하고 있습니다. 잠시만 기다려주세요.";
-    regFeedbackMessage.className = "error"; 
+    regFeedbackMessage.className = "error";
 
     setTimeout(() => {
         regFeedbackMessage.textContent = `성공: "${titleVal}" 게임의 입점 신청이 완료되었습니다! 심사 후 등록됩니다.`;
@@ -362,10 +531,10 @@ regForm.addEventListener("submit", (event) => {
 
         regSubmitBtn.disabled = false;
         regSubmitBtn.textContent = "입점 신청하기";
+        clearGameRegDraft();
     }, 1500);
 });
 
-// 4. 작성 초기화 버튼 기능
 regResetBtn.addEventListener("click", () => {
     regForm.reset();
     priceContainer.hidden = true;
@@ -377,8 +546,12 @@ regResetBtn.addEventListener("click", () => {
     regDeveloperInput.classList.remove("has-error");
     regFeedbackMessage.textContent = "";
     regFeedbackMessage.className = "";
+    clearGameRegDraft();
     regTitleInput.focus();
 });
+
+restoreSearchFlowDraft();
+restoreGameRegDraft();
 
 const navLinks = document.querySelectorAll(".main-nav a");
 
@@ -386,11 +559,11 @@ function updateCurrentNav() {
     const currentHash = window.location.hash;
 
     navLinks.forEach((link) => {
-        const current = currentHash? link.getAttribute("href") === currentHash : link.getAttribute("href") === navLinks[0];
+        const current = currentHash ? link.getAttribute("href") === currentHash : link.getAttribute("href") === navLinks[0];
         link.classList.toggle("is-current", current);
-        if(current) {
+        if (current) {
             link.setAttribute("aria-current", "page");
-        }else {
+        } else {
             link.removeAttribute("aria-current");
         }
     });
