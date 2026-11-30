@@ -513,6 +513,16 @@ regForm.addEventListener("submit", (event) => {
         regPlatformError.textContent = "지원 플랫폼을 최소 1개 이상 선택해주세요.";
         return;
     }
+    /* 14주차변경 */
+    if (isPaidCheckbox && isPaidCheckbox.checked) {
+        const priceVal = Number(regPriceInput.value);
+        if (!regPriceInput.value.trim() || Number.isNaN(priceVal) || priceVal < 1000) {
+            regFeedbackMessage.textContent = "유료 게임은 희망 판매 가격을 1,000원 이상 입력해주세요.";
+            regFeedbackMessage.className = "error";
+            regPriceInput.focus();
+            return;
+        }
+    }
 
     if (titleVal.includes("금지")) {
         regFeedbackMessage.textContent = "실패: 허용되지 않는 금지어가 포함되어 있습니다. 내용을 수정해주세요.";
@@ -589,7 +599,6 @@ navLinks.forEach((link) => {
     });
 });
 
-// --- [재사용 UI 컴포넌트 1: 아코디언] ---
 function setAccordionState(trigger, isOpen) {
     const panelId = trigger.getAttribute("aria-controls");
     const panel = panelId ? document.getElementById(panelId) : null;
@@ -615,7 +624,6 @@ document.querySelectorAll("[data-accordion]").forEach((accordion) => {
     });
 });
 
-// --- [재사용 UI 컴포넌트 2: 공용 모달] ---
 const reusableDialog = document.querySelector("#reusable-info-dialog");
 const reusableDialogTitle = document.querySelector("#reusable-dialog-title");
 const reusableDialogDesc = document.querySelector("#reusable-dialog-desc");
